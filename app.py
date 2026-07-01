@@ -48,8 +48,8 @@ class BigIntegerConverter(IntegerConverter):
     regex = r'\d+'
 app.url_map.converters['bigint'] = BigIntegerConverter
 
-# MySQL 配置 (密码: 123456)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://root:123456@localhost:3306/library'
+# MySQL 配置 (密码: Aa123456)
+app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://root:Aa123456@localhost:3306/library'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SECRET_KEY'] = 'library-secret-key'
 app.config['UPLOAD_FOLDER'] = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'uploads')
@@ -156,81 +156,78 @@ def load_user(user_id):
 # 初始化数据库
 def init_db():
     # 创建数据库
-    connection = pymysql.connect(host='localhost', port=3306, user='root', password='123456')
+    connection = pymysql.connect(host='localhost', port=3306, user='root', password='Aa123456')
     try:
         with connection.cursor() as cursor:
-            cursor.execute("CREATE DATABASE IF NOT EXISTS library")
-            cursor.execute("USE library")
-            # 为已存在的表添加/更新is_delete字段
-            cursor.execute("SHOW COLUMNS FROM books LIKE 'is_delete'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE books ADD COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
-            else:
-                cursor.execute("ALTER TABLE books MODIFY COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
+            cursor.execute("CREATE DATABASE IF NOT EXISTS `library`")
+            cursor.execute("USE `library`")
+            # 检查表是否存在，存在才进行迁移
+            cursor.execute("SHOW TABLES LIKE 'books'")
+            if cursor.fetchone():
+                cursor.execute("SHOW COLUMNS FROM books LIKE 'is_delete'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE books ADD COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
+                else:
+                    cursor.execute("ALTER TABLE books MODIFY COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
+                cursor.execute("SHOW COLUMNS FROM books LIKE 'attachment'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE books ADD COLUMN attachment VARCHAR(500)")
 
-            # 添加attachment字段
-            cursor.execute("SHOW COLUMNS FROM books LIKE 'attachment'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE books ADD COLUMN attachment VARCHAR(500)")
+            cursor.execute("SHOW TABLES LIKE 'users'")
+            if cursor.fetchone():
+                cursor.execute("SHOW COLUMNS FROM users LIKE 'is_delete'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE users ADD COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
+                else:
+                    cursor.execute("ALTER TABLE users MODIFY COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
+                cursor.execute("SHOW COLUMNS FROM users LIKE 'balance'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE users ADD COLUMN balance FLOAT DEFAULT 0")
+                cursor.execute("SHOW COLUMNS FROM users LIKE 'password_hash'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE users ADD COLUMN password_hash VARCHAR(200)")
+                cursor.execute("SHOW COLUMNS FROM users LIKE 'reader_type'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE users ADD COLUMN reader_type VARCHAR(50) DEFAULT '普通会员'")
+                cursor.execute("SHOW COLUMNS FROM users LIKE 'status'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE users ADD COLUMN status VARCHAR(20) DEFAULT '正常'")
+                cursor.execute("SHOW COLUMNS FROM users LIKE 'max_borrow'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE users ADD COLUMN max_borrow INT DEFAULT 5")
+                cursor.execute("UPDATE users SET reader_type='普通会员' WHERE reader_type IS NULL")
+                cursor.execute("UPDATE users SET status='正常' WHERE status IS NULL")
+                cursor.execute("UPDATE users SET max_borrow=5 WHERE max_borrow IS NULL")
 
-            cursor.execute("SHOW COLUMNS FROM users LIKE 'is_delete'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE users ADD COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
-            else:
-                cursor.execute("ALTER TABLE users MODIFY COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
+            cursor.execute("SHOW TABLES LIKE 'borrows'")
+            if cursor.fetchone():
+                cursor.execute("SHOW COLUMNS FROM borrows LIKE 'is_delete'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE borrows ADD COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
+                else:
+                    cursor.execute("ALTER TABLE borrows MODIFY COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
 
-            # 添加balance字段
-            cursor.execute("SHOW COLUMNS FROM users LIKE 'balance'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE users ADD COLUMN balance FLOAT DEFAULT 0")
+            cursor.execute("SHOW TABLES LIKE 'organizations'")
+            if cursor.fetchone():
+                cursor.execute("SHOW COLUMNS FROM organizations LIKE 'is_delete'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE organizations ADD COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
+                else:
+                    cursor.execute("ALTER TABLE organizations MODIFY COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
 
-            # 添加password_hash字段
-            cursor.execute("SHOW COLUMNS FROM users LIKE 'password_hash'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE users ADD COLUMN password_hash VARCHAR(200)")
+            cursor.execute("SHOW TABLES LIKE 'menus'")
+            if cursor.fetchone():
+                cursor.execute("SHOW COLUMNS FROM menus LIKE 'is_delete'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE menus ADD COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
+                else:
+                    cursor.execute("ALTER TABLE menus MODIFY COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
 
-            # 添加reader_type字段
-            cursor.execute("SHOW COLUMNS FROM users LIKE 'reader_type'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE users ADD COLUMN reader_type VARCHAR(50) DEFAULT '普通会员'")
-
-            # 添加status字段
-            cursor.execute("SHOW COLUMNS FROM users LIKE 'status'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE users ADD COLUMN status VARCHAR(20) DEFAULT '正常'")
-
-            # 添加max_borrow字段
-            cursor.execute("SHOW COLUMNS FROM users LIKE 'max_borrow'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE users ADD COLUMN max_borrow INT DEFAULT 5")
-
-            # 兼容已有数据
-            cursor.execute("UPDATE users SET reader_type='普通会员' WHERE reader_type IS NULL")
-            cursor.execute("UPDATE users SET status='正常' WHERE status IS NULL")
-            cursor.execute("UPDATE users SET max_borrow=5 WHERE max_borrow IS NULL")
-
-            cursor.execute("SHOW COLUMNS FROM borrows LIKE 'is_delete'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE borrows ADD COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
-            else:
-                cursor.execute("ALTER TABLE borrows MODIFY COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
-
-            cursor.execute("SHOW COLUMNS FROM organizations LIKE 'is_delete'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE organizations ADD COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
-            else:
-                cursor.execute("ALTER TABLE organizations MODIFY COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
-
-            cursor.execute("SHOW COLUMNS FROM menus LIKE 'is_delete'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE menus ADD COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
-            else:
-                cursor.execute("ALTER TABLE menus MODIFY COLUMN is_delete VARCHAR(1) DEFAULT 'N'")
-
-            # 添加admins表的balance字段
-            cursor.execute("SHOW COLUMNS FROM admins LIKE 'balance'")
-            if not cursor.fetchone():
-                cursor.execute("ALTER TABLE admins ADD COLUMN balance FLOAT DEFAULT 0")
+            cursor.execute("SHOW TABLES LIKE 'admins'")
+            if cursor.fetchone():
+                cursor.execute("SHOW COLUMNS FROM admins LIKE 'balance'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE admins ADD COLUMN balance FLOAT DEFAULT 0")
         connection.commit()
     finally:
         connection.close()
